@@ -32,7 +32,7 @@ export function AdSlotForm({ initial, hasAdsense }: { initial: AdSlotRow; hasAds
           name="enabled"
           label="Show this slot"
           defaultChecked={values.enabled}
-          hint="Slots only appear while ads are on (Ads page, Status), and after the reader accepts cookies when consent is on."
+          hint="Slots only appear while ads are on (Ads & tracking, Status), and after the reader accepts cookies when consent is on."
         />
         <SelectField
           id={`${uid}-kind`}
@@ -52,7 +52,7 @@ export function AdSlotForm({ initial, hasAdsense }: { initial: AdSlotRow; hasAds
 
       <fieldset className={styles.card} hidden={kind !== 'adsense'}>
         <legend>AdSense unit</legend>
-        {!hasAdsense && <Notice tone="info">Add the AdSense publisher ID on the Ads page first.</Notice>}
+        {!hasAdsense && <Notice tone="info">Add the AdSense publisher ID under Ads & tracking, Google AdSense first.</Notice>}
         <SelectField
           id={`${uid}-format`}
           name="adsense_format"
@@ -178,7 +178,7 @@ export function AdSlotForm({ initial, hasAdsense }: { initial: AdSlotRow; hasAds
 
       <div className={forms.actions}>
         <SubmitButton pendingLabel="Saving…">Save slot</SubmitButton>
-        <ButtonLink href="/newsroom/ads#slots" variant="quiet">
+        <ButtonLink href="/newsroom/ads#adsense" variant="quiet">
           Cancel
         </ButtonLink>
       </div>

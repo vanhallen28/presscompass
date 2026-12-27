@@ -183,3 +183,35 @@
   text-underline-offset: 2px;
   cursor: pointer;
 }
+
+/* Sponsor banners: shown without consent (plain image and link), centred, at their own size. */
+.sponsor {
+  display: block;
+  margin: var(--space-6) auto;
+  max-width: 100%;
+  text-align: center;
+}
+
+.sponsorLink {
+  display: inline-block;
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+}
+
+.sponsorLink:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.sponsorImage {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.sponsorText {
+  display: inline-block;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+  color: var(--link);
+}

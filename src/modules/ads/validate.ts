@@ -1,3 +1,15 @@
+import {
+  EVENT_PATTERNS,
+  EVENT_TRIGGERS,
+  type Events,
+  normalizeAdsLabel,
+  normalizeTrackerId,
+  normalizeVerification,
+  TRACKERS,
+  type Tracking,
+  type Verification,
+  VERIFICATIONS,
+} from './tracking';
 import { ADSENSE_FORMATS, AD_KINDS, type AdKind, type AdSettings, type AdSlotConfig, type AdsenseFormat, type Placement } from './types';
 
 // Checks what the Ads forms send. Pure functions, shared by the Server Actions, the site and the tests.
@@ -138,7 +150,11 @@ export function parseAdSettings(form: FormData): { values: AdSettings; errors: E
     bodyCode: text(form, 'body_code').trim(),
     verificationMeta: text(form, 'verification_meta').trim(),
     adsTxt: text(form, 'ads_txt').trim(),
+    tracking: {},
+    verification: {},
+    events: {},
   };
+  parseTracking(form, values, errors);
   if (values.privacyUrl && !PRIVACY_URL.test(values.privacyUrl))
     errors.privacyUrl = 'Use an address on this site such as /privacy-policy, or a full link that starts with https://.';
   if (values.label.length > LIMITS.label) errors.label = `Keep the label under ${LIMITS.label} characters.`;
@@ -158,8 +174,71 @@ export function parseAdSettings(form: FormData): { values: AdSettings; errors: E
   }
   if (values.adsenseAuto && !values.adsenseClient) errors.adsenseAuto = 'Add the AdSense publisher ID first.';
   if (values.enabled && !values.privacyUrl)
-    errors.enabled = 'Add the privacy policy link (under Consent) before turning ads on. AdSense and Meta require one.';
+    errors.enabled = 'Add the privacy policy link under Cookie consent before turning ads on. AdSense, Google and Meta require one.';
   return { values, errors };
+}
+
+/** Pixels by ID, verification codes and conversion events (v0.6.2), into `values` and `errors`. */
+function parseTracking(form: FormData, values: AdSettings, errors: Errors) {
+  const tracking: Tracking = {};
+  for (const tracker of TRACKERS) {
+    const raw = text(form, `tracking_${tracker.key}`);
+    const id = normalizeTrackerId(tracker, raw);
+    if (id === null) {
+      tracking[tracker.key] = raw.trim();
+      errors[`tracking.${tracker.key}`] = `This is not a ${tracker.label}. It should look like ${tracker.placeholder}.`;
+    } else if (id) tracking[tracker.key] = id;
+  }
+  values.tracking = tracking;
+
+  const verification: Verification = {};
+  for (const item of VERIFICATIONS) {
+    const raw = text(form, `verify_${item.key}`);
+    const code = normalizeVerification(raw);
+    if (code === null) {
+      verification[item.key] = raw.trim();
+      errors[`verify.${item.key}`] = `Paste the code from the ${item.name} tag (the part inside content="…"), or the whole tag.`;
+    } else if (code) verification[item.key] = code;
+  }
+  values.verification = verification;
+
+  const events: Events = {};
+  for (const trigger of EVENT_TRIGGERS) {
+    const key = trigger.key;
+    const setting = {
+      on: checked(form, `event_${key}`),
+      googleAdsLabel: normalizeAdsLabel(text(form, `event_${key}_ads`)),
+      linkedinId: text(form, `event_${key}_linkedin`).trim(),
+      xEventId: text(form, `event_${key}_x`).trim().toLowerCase(),
+    };
+    if (setting.googleAdsLabel && !EVENT_PATTERNS.googleAdsLabel.test(setting.googleAdsLabel))
+      errors[`event.${key}.googleAdsLabel`] = 'Use the conversion label from Google Ads, the part after the slash in AW-123456789/AbC-dEf_123.';
+    else if (setting.googleAdsLabel && !tracking.googleAds)
+      errors[`event.${key}.googleAdsLabel`] = 'Add the Google tag ID (AW-…) under Google first.';
+    if (setting.linkedinId && !EVENT_PATTERNS.linkedinId.test(setting.linkedinId))
+      errors[`event.${key}.linkedinId`] = 'The LinkedIn conversion ID is a number, for example 12345678.';
+    else if (setting.linkedinId && !tracking.linkedin) errors[`event.${key}.linkedinId`] = 'Add the LinkedIn partner ID under Other platforms first.';
+    if (setting.xEventId && !EVENT_PATTERNS.xEventId.test(setting.xEventId))
+      errors[`event.${key}.xEventId`] = 'The X event ID looks like tw-o1abc-o2def.';
+    else if (setting.xEventId && !tracking.x) errors[`event.${key}.xEventId`] = 'Add the X pixel ID under Other platforms first.';
+    if (setting.on || setting.googleAdsLabel || setting.linkedinId || setting.xEventId) events[key] = setting;
+  }
+  values.events = events;
+}
+
+/** Which section of the Ads & tracking panel an error key belongs to. */
+export function errorSection(key: string): string {
+  if (key === 'enabled') return 'status';
+  if (key === 'metaPixelId') return 'meta';
+  if (key === 'headCode' || key === 'bodyCode') return 'code';
+  if (key === 'consentRequired' || key === 'privacyUrl') return 'consent';
+  if (key === 'verificationMeta' || key.startsWith('verify.')) return 'verification';
+  if (key.startsWith('event.')) return 'events';
+  if (key.startsWith('tracking.')) {
+    const tracker = TRACKERS.find((item) => `tracking.${item.key}` === key);
+    return tracker?.group ?? 'other';
+  }
+  return 'adsense';
 }
 
 const int = (value: string, fallback: number) => (/^\s*\d+\s*$/.test(value) ? Number(value) : fallback);

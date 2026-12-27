@@ -96,9 +96,16 @@ export async function checkSupabase(e) {
   }
   if (data?.value !== 'presscompass')
     return bad('This Supabase project is not set up for PressCompass.', 'Run npm run db:link and npm run db:push for the right project.');
-  // The function added by the newest migration (v0.6.1, redirects for Vercel): missing means npm run db:push has not run since.
-  const newest = await supabase.rpc('cdn_redirects');
-  if (newest.error) return bad('The newest database changes are missing (cdn_redirects, v0.6.1).', 'Run npm run db:link and npm run db:push.');
+  // The function added by the v0.6.1 migration (redirects for Vercel), then the table added by the newest one (v0.6.2,
+  // sponsor banners): missing means npm run db:push (or the SQL editor) has not run since.
+  const cdn = await supabase.rpc('cdn_redirects');
+  if (cdn.error) return bad('The newest database changes are missing (cdn_redirects, v0.6.1).', 'Run npm run db:link and npm run db:push.');
+  const newest = await supabase.from('sponsor_banners').select('id').limit(1);
+  if (newest.error)
+    return bad(
+      'The newest database changes are missing (sponsor banners, v0.6.2).',
+      'Run npm run db:push, or paste supabase/migrations/20261227000100_ads_tracking.sql into the Supabase SQL editor.',
+    );
   return ok('Supabase project: reachable, migrations applied');
 }
 

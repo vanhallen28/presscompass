@@ -1,18 +1,26 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { AdSettingsForm } from '@/components/newsroom/ads/AdSettingsForm';
-import styles from '@/components/newsroom/ads/ads.module.css';
-import { Notice, PageHeader, ui } from '@/components/newsroom/ui';
-import { getAdSettings, getAdSlots } from '@/modules/ads/queries';
+import { ButtonLink } from '@/components/ds/Button';
+import { AdsPanel, type BannerItem } from '@/components/newsroom/ads/AdsPanel';
+import type { SlotItem } from '@/components/newsroom/ads/AdsSections';
+import { sectionForNotice } from '@/components/newsroom/ads/sections';
+import { PageHeader } from '@/components/newsroom/ui';
+import { wibDayStart } from '@/lib/time';
+import { BANNER_STATUS_LABELS, bannerDates, bannerStatus, ctr } from '@/modules/ads/banners';
+import { getAdSettings, getAdSlots, getBanners, getSponsorReport } from '@/modules/ads/queries';
 import { AD_KINDS, ADSENSE_FORMATS, PLACEMENTS, type AdSlotRow } from '@/modules/ads/types';
 import { requireStaff } from '@/modules/auth/staff';
 
-export const metadata: Metadata = { title: 'Ads' };
+export const metadata: Metadata = { title: 'Ads & tracking' };
 
 // The Newsroom reads the session on every request, so its pages block on the server (Cache Components).
 export const instant = false;
 
-const NOTICES: Record<string, string> = { updated: 'Ad settings saved.', 'slot-updated': 'Slot saved.' };
+const NOTICES: Record<string, string> = {
+  'slot-updated': 'Slot saved.',
+  'banner-created': 'Banner added.',
+  'banner-updated': 'Banner saved.',
+  'banner-deleted': 'Banner deleted.',
+};
 
 function describe(slot: AdSlotRow) {
   if (slot.kind === 'adsense') {
@@ -25,61 +33,71 @@ function describe(slot: AdSlotRow) {
 
 const size = (px: number) => (px === 0 ? 'hidden' : `${px} px`);
 
+/** YYYY-MM-DD of a moment, in Jakarta. */
+const wibDay = (date: Date) => new Date(wibDayStart(date).getTime() + 7 * 3600_000).toISOString().slice(0, 10);
+
 export default async function AdsPage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   await requireStaff();
-  const [{ notice }, settings, slots] = await Promise.all([searchParams, getAdSettings(), getAdSlots()]);
+  const now = new Date();
+  const [{ notice }, settings, slots, banners, report] = await Promise.all([
+    searchParams,
+    getAdSettings(),
+    getAdSlots(),
+    getBanners(),
+    getSponsorReport(wibDay(new Date(now.getTime() - 29 * 86_400_000)), wibDay(now)),
+  ]);
+  const { updatedAt, migrationMissing, ...initial } = settings;
+
+  const slotItems: SlotItem[] = slots.map((slot) => {
+    const place = PLACEMENTS.find((p) => p.key === slot.placement);
+    return {
+      placement: slot.placement,
+      name: place?.name ?? slot.placement,
+      where: place?.where ?? '',
+      code: describe(slot),
+      phones: size(slot.heightMobile),
+      wide: size(slot.heightDesktop),
+      enabled: slot.enabled,
+    };
+  });
+  const totals = new Map(report?.banners.map((row) => [row.id, row]));
+  const bannerItems: BannerItem[] = banners.map((banner) => {
+    const status = bannerStatus(banner, now);
+    const stats = totals.get(banner.id);
+    return {
+      id: banner.id,
+      name: banner.name,
+      placementName: PLACEMENTS.find((p) => p.key === banner.placement)?.name ?? banner.placement,
+      status,
+      statusLabel: BANNER_STATUS_LABELS[status],
+      dates: bannerDates(banner),
+      views: stats?.views ?? 0,
+      clicks: stats?.clicks ?? 0,
+      ctr: ctr(stats?.views ?? 0, stats?.clicks ?? 0),
+      thumb: banner.media,
+    };
+  });
 
   return (
     <>
       <PageHeader
-        title="Ads"
-        description="Google AdSense, Google Ad Manager, the Meta Pixel and code from other networks, the consent banner, and ads.txt. Readers see none of it until ads are turned on."
+        title="Ads & tracking"
+        description="Pixels and tags (Google, Meta, TikTok and others), conversion events, Google AdSense and sponsor banners. Readers see none of it until ads are turned on."
+        actions={
+          <ButtonLink href="/newsroom/ads/report" icon="chart">
+            Report
+          </ButtonLink>
+        }
       />
-      {notice && NOTICES[notice] && <Notice tone="success">{NOTICES[notice]}</Notice>}
-      <p className={styles.intro}>
-        Ads are <b className={settings.enabled ? styles.on : styles.off}>{settings.enabled ? 'on' : 'off'}</b>. Consent banner:{' '}
-        {settings.consentRequired ? 'on' : 'off'}.
-      </p>
-      <AdSettingsForm initial={settings} />
-
-      <section aria-labelledby="slots-title" id="slots" className={styles.page} style={{ marginTop: 'var(--space-7)' }}>
-        <div>
-          <h2 id="slots-title" className={styles.cardTitle}>
-            Ad slots
-          </h2>
-          <p className={styles.intro}>Fixed places on the site, each with its own reserved height so pages do not jump when an ad loads.</p>
-        </div>
-        <div className={ui.tableWrap}>
-          <table className={ui.table}>
-            <thead>
-              <tr>
-                <th scope="col">Slot</th>
-                <th scope="col">Code</th>
-                <th scope="col">Phones</th>
-                <th scope="col">Wide screens</th>
-                <th scope="col">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {slots.map((slot) => {
-                const place = PLACEMENTS.find((p) => p.key === slot.placement);
-                return (
-                  <tr key={slot.placement}>
-                    <td className={ui.cellTitle}>
-                      <Link href={`/newsroom/ads/${slot.placement}`}>{place?.name ?? slot.placement}</Link>
-                      <span className={ui.slug}>{place?.where}</span>
-                    </td>
-                    <td>{describe(slot)}</td>
-                    <td>{size(slot.heightMobile)}</td>
-                    <td>{size(slot.heightDesktop)}</td>
-                    <td>{slot.enabled ? 'On' : 'Off'}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <AdsPanel
+        initial={initial}
+        updatedAt={updatedAt}
+        migrationMissing={migrationMissing}
+        slots={slotItems}
+        banners={bannerItems}
+        initialSection={sectionForNotice(notice)}
+        notice={notice ? NOTICES[notice] : undefined}
+      />
     </>
   );
 }

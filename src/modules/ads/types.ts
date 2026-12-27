@@ -1,5 +1,8 @@
+import type { SiteImage } from '@/modules/site/types';
+import type { Events, SiteEvents, Tracking, Verification } from './tracking';
+
 // Ads on the public site: the fixed placements, what the Newsroom edits, and what the site reads
-// (site_ads() in supabase/migrations/20261117000100_ads_pages.sql).
+// (site_ads(), last defined in supabase/migrations/20261227000100_ads_tracking.sql).
 
 export const PLACEMENTS = [
   { key: 'top', name: 'Below the header', where: 'Every site page, under the navigation and the Latest strip.' },
@@ -43,6 +46,12 @@ export type AdSettings = {
   bodyCode: string;
   verificationMeta: string;
   adsTxt: string;
+  /** Pixels and tags by ID (v0.6.2). */
+  tracking: Tracking;
+  /** Domain verification codes (v0.6.2). */
+  verification: Verification;
+  /** Conversion events (v0.6.2). */
+  events: Events;
 };
 
 export type AdSlotConfig = {
@@ -61,8 +70,20 @@ export type AdSlotConfig = {
 
 export type AdSlotRow = AdSlotConfig & { enabled: boolean; updatedAt: string };
 
-/** What the site reads. Code fields are empty and `slots` is empty while ads are off. */
-export type SiteAds = Omit<AdSettings, 'adsenseAuto'> & { adsenseAuto: boolean; slots: AdSlotConfig[] };
+/** A live sponsor banner as the site reads it: one per place at most. */
+export type SiteBanner = {
+  id: string;
+  name: string;
+  placement: Placement;
+  link: string;
+  image: SiteImage;
+  mobileImage: SiteImage | null;
+  /** For the in-article places: after which paragraph (the slot's setting). */
+  paragraph: number;
+};
+
+/** What the site reads. Code fields, `tracking`, `events`, `slots` and `banners` are empty while ads are off. */
+export type SiteAds = Omit<AdSettings, 'events'> & { events: SiteEvents; slots: AdSlotConfig[]; banners: SiteBanner[] };
 
 export const NO_ADS: SiteAds = {
   enabled: false,
@@ -76,15 +97,44 @@ export const NO_ADS: SiteAds = {
   bodyCode: '',
   verificationMeta: '',
   adsTxt: '',
+  tracking: {},
+  verification: {},
+  events: {},
   slots: [],
+  banners: [],
 };
 
-/** Ads, Meta Pixel or extra code will run on the site (and the consent banner is needed). */
+/**
+ * Code from Google, Meta or another network will run on the site, so the consent script and banner are needed.
+ * Sponsor banners alone do not count: they are plain images and links, counted without cookies.
+ */
 export function adsActive(ads: SiteAds): boolean {
-  return ads.enabled && (ads.slots.length > 0 || ads.adsenseAuto || Boolean(ads.metaPixelId || ads.headCode || ads.bodyCode));
+  return (
+    ads.enabled &&
+    (ads.slots.length > 0 ||
+      ads.adsenseAuto ||
+      Boolean(ads.metaPixelId || ads.headCode || ads.bodyCode) ||
+      Object.values(ads.tracking ?? {}).some(Boolean))
+  );
 }
 
-/** The slot for a placement while ads are on, or undefined. */
+/** The live sponsor banner for a placement, or undefined. */
+export function bannerFor(ads: SiteAds, placement: Placement): SiteBanner | undefined {
+  return ads.enabled ? (ads.banners ?? []).find((banner) => banner.placement === placement) : undefined;
+}
+
+/** The ad slot for a placement while ads are on, or undefined. A live sponsor banner takes its place. */
 export function slotFor(ads: SiteAds, placement: Placement): AdSlotConfig | undefined {
-  return ads.enabled ? ads.slots.find((slot) => slot.placement === placement) : undefined;
+  if (!ads.enabled || bannerFor(ads, placement)) return undefined;
+  return ads.slots.find((slot) => slot.placement === placement);
+}
+
+/** A banner or an ad will fill this placement. */
+export function hasFill(ads: SiteAds, placement: Placement): boolean {
+  return Boolean(bannerFor(ads, placement) ?? slotFor(ads, placement));
+}
+
+/** For the in-article places: the paragraph after which the banner or ad goes, or undefined when nothing fills it. */
+export function inlineParagraph(ads: SiteAds, placement: Placement): number | undefined {
+  return bannerFor(ads, placement)?.paragraph ?? slotFor(ads, placement)?.paragraph;
 }

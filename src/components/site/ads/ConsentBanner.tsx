@@ -1,7 +1,7 @@
 'use client';
 
 import { useId } from 'react';
-import { AD_COOKIES, CONSENT_COOKIE, CONSENT_EVENT, CONSENT_MAX_AGE, CONSENT_VERSION, type ConsentChoice, consentSignals } from './consent';
+import { adCookieNames, CONSENT_COOKIE, CONSENT_EVENT, CONSENT_MAX_AGE, CONSENT_VERSION, type ConsentChoice, consentSignals } from './consent';
 import styles from './ads.module.css';
 
 // The cookie banner: two equal choices, shown by CSS while <html data-consent="unset"> or when the reader opens
@@ -25,7 +25,7 @@ export function choose(choice: ConsentChoice) {
   html.removeAttribute('data-consent-open');
   window.gtag?.('consent', 'update', consentSignals(choice));
   if (before === 'all' && choice === 'necessary') {
-    for (const name of AD_COOKIES) removeCookie(name);
+    for (const name of adCookieNames(document.cookie)) removeCookie(name);
     location.reload();
     return;
   }
@@ -42,9 +42,9 @@ export function ConsentBanner({ privacyUrl }: { privacyUrl: string }) {
           Cookies on PressCompass
         </h2>
         <p>
-          We and our advertising partners, including Google and Meta, would like to use cookies and similar technology to show and measure ads. Choose
-          Accept all to allow this, or Necessary only to refuse it. You can change your choice at any time under Cookie settings at the bottom of
-          every page.
+          We and our advertising and analytics partners, such as Google and Meta, would like to use cookies and similar technology to measure how the
+          site is used and to show and measure ads. Choose Accept all to allow this, or Necessary only to refuse it. You can change your choice at any
+          time under Cookie settings at the bottom of every page.
           {privacyUrl && (
             <>
               {' '}

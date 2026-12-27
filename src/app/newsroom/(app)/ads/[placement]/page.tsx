@@ -23,7 +23,7 @@ export default async function AdSlotPage({ params }: { params: Promise<{ placeme
 
   return (
     <>
-      <PageHeader title={place.name} back={{ href: '/newsroom/ads#slots', label: 'Ads' }} />
+      <PageHeader title={place.name} back={{ href: '/newsroom/ads#adsense', label: 'Ads & tracking' }} />
       <p className={styles.intro}>{place.where}</p>
       <AdSlotForm initial={slot} hasAdsense={Boolean(settings.adsenseClient)} />
     </>

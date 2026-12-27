@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { getSiteAds } from '@/modules/ads/queries';
-import { NO_ADS, slotFor } from '@/modules/ads/types';
+import { hasFill, NO_ADS } from '@/modules/ads/types';
 import { AdSlot } from './ads/AdSlot';
 import styles from './site.module.css';
 import { SiteFooter } from './SiteFooter';
@@ -33,13 +33,13 @@ export async function SitePage({
     <>
       <SiteHeader page={page} active={active} current={current} />
       <main id={`main-${page}`} tabIndex={-1}>
-        {slots && slotFor(ads, 'top') && (
+        {slots && hasFill(ads, 'top') && (
           <div className={styles.wrap}>
             <AdSlot ads={ads} placement="top" />
           </div>
         )}
         {children}
-        {slots && slotFor(ads, 'footer') && (
+        {slots && hasFill(ads, 'footer') && (
           <div className={styles.wrap}>
             <AdSlot ads={ads} placement="footer" />
           </div>

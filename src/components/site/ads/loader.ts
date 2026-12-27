@@ -28,7 +28,13 @@ export function consentState(required: boolean): ConsentState {
   // Arrived by client-side navigation from a page without the early script (the Newsroom).
   const state = readConsent(document.cookie, required);
   window.dataLayer = window.dataLayer || [];
-  window.gtag = window.gtag || ((...args: unknown[]) => window.dataLayer!.push(args));
+  // gtag.js reads Arguments objects, not arrays (the early script defines gtag the same way).
+  window.gtag =
+    window.gtag ||
+    function gtag() {
+      // eslint-disable-next-line prefer-rest-params
+      window.dataLayer!.push(arguments);
+    };
   document.documentElement.setAttribute('data-consent', state);
   return state;
 }

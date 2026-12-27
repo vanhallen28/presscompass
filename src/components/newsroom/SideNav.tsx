@@ -19,7 +19,7 @@ const GROUPS: { label?: string; links: { href: string; label: string; icon: Icon
   },
   {
     label: 'Site',
-    links: [{ href: '/newsroom/ads', label: 'Ads', icon: 'chart' }],
+    links: [{ href: '/newsroom/ads', label: 'Ads & tracking', icon: 'chart' }],
   },
   {
     label: 'SEO',
