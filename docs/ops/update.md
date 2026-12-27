@@ -1,6 +1,21 @@
 # Memasang versi baru PressCompass
 
-Setiap versi dikirim sebagai `presscompass-vX.Y.Z.zip`. Perintah di bawah berlaku untuk semua versi; langkah tambahan khusus satu versi ditulis di pesan pengirimannya dan di `CHANGELOG.md`.
+Versi baru datang dengan salah satu dari dua cara:
+
+- **Langsung di GitHub** (sejak v0.6.2): Claude mengirim commit ke `main`, Vercel men-deploy sendiri. Anda hanya memasang migrasi database bila ada (bagian 2) dan memperbarui folder di komputer (bagian 0).
+- **Sebagai zip** `presscompass-vX.Y.Z.zip`: ikuti bagian 1 sampai 3.
+
+Langkah tambahan khusus satu versi ditulis di pesan pengirimannya dan di `CHANGELOG.md`.
+
+## 0. Versi yang sudah ada di GitHub: perbarui folder komputer
+
+```bash
+cd "$HOME/Documents/Virgiawan/website done/presscompass"
+git pull origin main
+npm ci
+```
+
+Jangan lagi menimpa GitHub dengan zip lama (`git push --force` dari folder versi sebelumnya akan menghapus commit yang sudah dikirim).
 
 ## 1. Ganti folder dengan versi baru
 
@@ -27,6 +42,8 @@ npm run db:push
 ```
 
 `db:link` cukup sekali per folder baru (kode proyek ada di URL dashboard Supabase, 20 huruf). Jalankan `db:push` **sebelum** push ke GitHub, supaya situs live tidak berjalan dengan kode baru di atas skema lama.
+
+**Tanpa terminal:** buka file migrasi baru di `supabase/migrations/` (namanya disebut di pesan pengiriman), salin seluruh isinya, lalu di Supabase buka **SQL Editor, New query**, tempel, **Run**. Hasil yang benar: `Success. No rows returned`. Migrasi sejak v0.6.2 aman dijalankan dua kali, jadi `npm run db:push` sesudahnya tidak bermasalah.
 
 ## 3. Kirim ke GitHub (Vercel deploy otomatis)
 

@@ -51,25 +51,40 @@ Setiap pembaruan yang membawa migrasi cukup menjalankan `npm run db:push` sekali
 
 ## D. Vercel (Pro)
 
-1. **Add New, Project**, impor repo `presscompass`. Framework terdeteksi Next.js.
-2. **Environment Variables** sebelum deploy pertama. Biarkan semua lingkungan (Production, Preview, Development) tercentang, karena semuanya memakai proyek yang sama:
+Proyek pertama di Vercel, langkah demi langkah. Proyek PressCompass sudah dibuat dengan cara ini (tim **Virgiawan Listanto's projects**, paket Pro); langkah ini untuk referensi bila suatu saat perlu dibuat ulang.
 
-   | Nama | Nilai |
-   |---|---|
-   | `NEXT_PUBLIC_SITE_URL` | `https://presscompass.site` |
-   | `NEXT_PUBLIC_SUPABASE_URL` | Project URL |
-   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | publishable key |
-   | `SUPABASE_SECRET_KEY` | secret key |
-   | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | cloud name (langkah E) |
-   | `CLOUDINARY_API_KEY` | API key (langkah E) |
-   | `CLOUDINARY_API_SECRET` | API secret (langkah E) |
-   | `CRON_SECRET` | 64 karakter acak (langkah F) |
+**Sebelum mulai:** commit terbaru sudah ada di GitHub (`git log -1` di komputer sama dengan halaman repo), dan `git config user.email` sama dengan email akun GitHub Anda. Vercel hanya men-deploy commit yang penulisnya anggota tim Vercel Anda.
 
-3. Deploy. Region fungsi sudah dikunci ke Singapura (`sin1`) lewat `vercel.json`.
-4. **Settings, Domains:** tambahkan `presscompass.site` dan ikuti petunjuk DNS Vercel di tempat domain dibeli.
-5. Periksa:
-   - https://presscompass.site menampilkan beranda (berisi kalimat sambutan sampai artikel pertama terbit);
-   - https://presscompass.site/newsroom meminta masuk, lalu Dashboard menunjukkan **Database Connected** dan **Deployment Production**.
+1. **Pilih tim Pro.** Di https://vercel.com, pilih tim Anda di pojok kiri atas (bukan akun pribadi Hobby), lalu **Add New, Project**.
+2. **Hubungkan GitHub.** Bila repo `presscompass` belum tampil, klik **Configure GitHub App** (atau **Adjust GitHub App Permissions**), pilih akun `vanhallen28`, beri akses ke repo `presscompass` (atau semua repo), Save. Kembali ke Vercel, klik **Import** di baris `presscompass`.
+3. **Configure Project** (satu halaman, isi semuanya sebelum Deploy):
+   - **Project Name:** `presscompass`.
+   - **Framework Preset:** Next.js (terdeteksi otomatis).
+   - **Root Directory:** `./` (biarkan).
+   - **Build and Output Settings:** jangan diubah (perintah build dari `package.json`, Node 26 dari `engines`).
+   - **Environment Variables:** delapan baris di bawah. Biarkan semua lingkungan tercentang (Production, Preview, Development), karena semuanya memakai satu proyek Supabase:
+
+     | Nama | Nilai |
+     |---|---|
+     | `NEXT_PUBLIC_SITE_URL` | `https://presscompass.site` |
+     | `NEXT_PUBLIC_SUPABASE_URL` | Project URL (langkah A4) |
+     | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | publishable key (`sb_publishable_...`) |
+     | `SUPABASE_SECRET_KEY` | secret key (`sb_secret_...`) |
+     | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | cloud name (langkah E) |
+     | `CLOUDINARY_API_KEY` | API key (langkah E) |
+     | `CLOUDINARY_API_SECRET` | API secret (langkah E) |
+     | `CRON_SECRET` | 64 karakter acak (langkah F) |
+
+     Cara cepat: buka `.env` di komputer, salin seluruh isinya, lalu tempel ke kolom **Key** baris pertama; Vercel memecahnya menjadi baris-baris sendiri. Periksa `NEXT_PUBLIC_SITE_URL` menjadi `https://presscompass.site` (bukan `http://localhost:3000`).
+4. **Deploy.** Build makan 3 sampai 5 menit. Region fungsi dikunci ke Singapura (`sin1`) lewat `vercel.json`. Bila gagal, buka log build dan cocokkan dengan tabel **Bila ada masalah** di bawah.
+5. **Domain.** Proyek, **Settings, Domains**, tambahkan `presscompass.site`. Vercel menawarkan menambah `www.presscompass.site` juga: setujui, dengan `www` dialihkan ke `presscompass.site` (yang utama tanpa www). Vercel lalu menampilkan nilai DNS **khusus proyek ini** (baris A untuk `presscompass.site`, CNAME untuk `www`). Salin persis nilai yang tampil ke pengelola DNS di tempat domain dibeli; jangan memakai nilai dari panduan lain. Status berubah menjadi **Valid Configuration** setelah DNS menyebar (menit sampai beberapa jam), dan sertifikat HTTPS dibuat otomatis.
+6. **Periksa:**
+   - https://presscompass.site menampilkan beranda;
+   - https://presscompass.site/newsroom meminta masuk, lalu Dashboard menunjukkan **Database Connected** dan **Deployment Production**;
+   - https://presscompass.site/robots.txt berisi `Allow: /` dan baris `Sitemap:` setelah indexing dinyalakan (langkah I2); sebelum itu `Disallow: /` memang benar;
+   - proyek, **Settings, Cron Jobs** menampilkan `/api/cron/run` dengan jadwal `*/5 * * * *`.
+7. **Batas biaya.** Tim, **Settings, Billing, Spend Management**: nyalakan, isi batas bulanan (misalnya 20 USD) dan centang pemberitahuan email. Paket Pro sudah mencakup pemakaian normal situs berita kecil; batas ini hanya pengaman.
+8. Lanjutkan ke langkah **F** (cron) dan **J** (redirect lewat CDN Vercel).
 
 ## E. Cloudinary (gambar, gratis)
 
@@ -140,21 +155,26 @@ npm run content:starter -- --email alamat-kontak@anda
 **Hasil yang diharapkan:** baris `✓ Cloudinary keys: accepted`, daftar `Published: ...`, lalu `Done. 18 published articles and 3 published pages`. Bila `npm run dev` sedang berjalan, situs lokal langsung diperbarui (atau hentikan dengan Ctrl+C dan jalankan lagi). Lalu push ke GitHub supaya deploy berikutnya memuatnya.
 Untuk memeriksa artikel dulu di Newsroom: tambahkan `--draft`, lalu terbitkan dari **Articles**.
 
-## H. Iklan: AdSense, Ad Manager, Meta Pixel, jaringan lain
+## H. Iklan dan pelacakan: pixel, event konversi, AdSense, banner sponsor
 
-Semua diisi di Newsroom, **Site, Ads**. Iklan baru tampil setelah sakelar **Show ads and run tracking code on the site** dinyalakan. Iklan termasuk penggunaan komersial, yang diizinkan Vercel di paket **Pro** (proyek PressCompass sudah Pro sejak 14 November 2026); jangan kembali ke Hobby selama iklan menyala.
+Semua diisi di Newsroom, **Site, Ads & tracking**. Halaman ini punya menu bagian di kiri (Status, Google, Meta, TikTok, Other platforms, Custom code, Conversion events, Domain verification, Cookie consent, Google AdSense, Sponsor banners) dan satu tombol **Save** di bilah bawah untuk semua bagian sekaligus. Bilah itu menulis **Saved 27 Dec · 15:49 · live on the site** setelah tersimpan, atau **You have changes that are not saved yet** bila ada yang belum disimpan. Bagian yang bermasalah diberi angka merah di menu.
 
-1. **Halaman wajib.** Di **Pages**, lengkapi dan terbitkan **Privacy policy**, **About**, dan **Contact** (drafnya dari `npm run content:starter`). Ganti `[add your contact email here]` dengan email Anda. Teks Privacy policy sudah sesuai perilaku situs, tetapi itu tanggung jawab Anda; periksa sebelum terbit.
-2. **Ads, Consent:** isi **Privacy policy link** `/privacy-policy`. Biarkan **Ask readers before loading ads and tracking code** menyala.
-3. **Daftar AdSense** (https://adsense.google.com) dengan alamat `presscompass.site`. Isi **Publisher ID** (`ca-pub-...`, dari AdSense: Account, Settings, Account information) di Ads, lalu Save. Sakelar tetap mati: tag `google-adsense-account` dan `https://presscompass.site/ads.txt` langsung terpasang, jadi pilih verifikasi lewat **meta tag** atau **ads.txt** di AdSense. Status ads.txt di AdSense (Sites) harus **Authorized**. Persetujuan situs biasanya butuh beberapa hari sampai minggu.
-4. **Iklan di wilayah EEA, Inggris, Swiss:** di AdSense, **Privacy & messaging, European regulations**, buat dan terbitkan pesan untuk presscompass.site (CMP Google, gratis). Tanpa itu, pembaca di sana hanya mendapat iklan terbatas.
-5. **Unit iklan:** di AdSense **Ads, By ad unit**, buat unit (Display, In-feed, In-article, atau Multiplex). Di Newsroom, buka slot di tabel **Ad slots**, pilih **Google AdSense unit**, jenis yang sama, tempel angka `data-ad-slot` (untuk In-feed juga `data-ad-layout-key`), atur tinggi slot sesuai ukuran unit, centang **Show this slot**, Save. **Auto ads** (iklan yang ditaruh Google sendiri) dinyalakan lewat kotak **Load AdSense on every page for Auto ads** dan diatur di AdSense **Ads, By site**.
-6. **Google Ad Manager:** di slot pilih **Google Ad Manager (GPT)**, isi path unit (`/kode-jaringan/nama-unit`, dari Ad Manager: Inventory, Ad units, Tags) dan ukuran (`300x250, 336x280`).
-7. **Jaringan lain** (Adsterra, Media.net, PropellerAds, dan sejenisnya): kode banner ke slot (**Code from another network**); kode yang diminta di `<head>` atau sebelum `</body>` ke **Other code**; tag `<meta>` verifikasi mereka ke **Verification tags**; baris ads.txt mereka ke **ads.txt, Other lines**.
-8. **Meta Pixel:** isi **Pixel ID** (Meta Events Manager, Data sources).
-9. **Menyalakan:** setelah AdSense menyetujui situs (atau jaringan lain siap), centang **Show ads and run tracking code on the site**, Save. Buka situs di jendela penyamaran: banner muncul; setelah **Accept all**, slot terisi.
+Tidak ada yang tampil di situs sebelum sakelar **Turn on ads and tracking on the site** (bagian **Status**) dinyalakan. Iklan termasuk penggunaan komersial, yang diizinkan Vercel di paket **Pro** (proyek PressCompass sudah Pro); jangan kembali ke Hobby selama iklan menyala.
 
-Mematikan: hapus centang sakelar, Save. Slot, banner, dan semua kode hilang dari situs dalam beberapa detik; tag verifikasi dan `ads.txt` tetap.
+1. **Halaman wajib.** Di **Pages**, lengkapi dan terbitkan **Privacy policy**, **About**, dan **Contact** (drafnya dari `npm run content:starter`). Ganti `[add your contact email here]` dengan email Anda, dan sebutkan platform yang Anda pasang (Google, Meta, TikTok, dan lainnya) di Privacy policy.
+2. **Cookie consent:** isi **Privacy policy link** `/privacy-policy`. Biarkan **Ask readers before loading ads and tracking code** menyala: tidak ada pixel, AdSense, atau kode lain yang dimuat sebelum pembaca memilih **Accept all**.
+3. **Google:** isi **Google Analytics 4 measurement ID** (`G-...`), **Tag Manager container ID** (`GTM-...`), dan/atau **Google Ads tag ID** (`AW-...`). Boleh menempel seluruh kode pasang dari Google; ID-nya diambil otomatis. Bila Google Analytics sudah dipasang di dalam Tag Manager, kosongkan measurement ID supaya kunjungan tidak terhitung dua kali.
+4. **Meta: Facebook & Instagram:** isi **Meta Pixel ID** (Meta Events Manager, Data sources). **TikTok:** isi **TikTok Pixel ID** (TikTok Ads Manager, Tools, Events). **Other platforms:** LinkedIn, X, Pinterest, Snapchat, Microsoft Clarity, Microsoft Advertising (UET), Reddit; isi yang Anda pakai saja.
+5. **Conversion events:** centang aksi pembaca yang dikirim ke pixel: membuka artikel, membaca sampai akhir, mencari, membagikan, dan mengeklik banner sponsor. Di bawah tiap event, **Sent as** menunjukkan nama event yang diterima tiap platform. Untuk Google Ads, LinkedIn, dan X, buka **Conversion IDs** dan isi label atau ID konversi dari platform itu. Event hanya membawa alamat artikel, rubrik, kata pencarian, atau nama banner, tidak pernah data pembaca.
+6. **Domain verification:** tempel kode (atau seluruh tag `<meta>`) dari Google Search Console, Bing Webmaster Tools, Meta, Pinterest, atau Yandex. Tag jaringan lain ke **Other verification tags**. Semua tag ini tetap ada di sumber halaman walau iklan mati, jadi verifikasi bisa dilakukan lebih dulu.
+7. **Daftar AdSense** (https://adsense.google.com) dengan alamat `presscompass.site`. Di bagian **Google AdSense**, isi **Publisher ID** (`ca-pub-...`), lalu Save. Sakelar boleh tetap mati: tag `google-adsense-account` dan `https://presscompass.site/ads.txt` langsung terpasang; pilih verifikasi lewat **meta tag** atau **ads.txt** di AdSense. Status ads.txt di AdSense (Sites) harus **Authorized**.
+8. **Iklan di wilayah EEA, Inggris, Swiss:** di AdSense, **Privacy & messaging, European regulations**, buat dan terbitkan pesan untuk presscompass.site (CMP Google, gratis).
+9. **Unit iklan:** di AdSense **Ads, By ad unit**, buat unit. Di bagian **Google AdSense**, tabel **Ad slots**, buka slot, pilih **Google AdSense unit**, tempel angka `data-ad-slot`, atur tinggi, centang **Show this slot**, Save. Google Ad Manager dan kode jaringan lain (Adsterra, Media.net, PropellerAds) juga lewat slot; kode yang diminta di `<head>` atau sebelum `</body>` ke **Custom code**; baris ads.txt mereka ke **ads.txt, Other lines**.
+10. **Sponsor banners:** **Add banner**, isi nama (untuk Anda), **Place on the site**, **Link** sponsor, pilih **Banner image** dari Media (atau unggah di jendela pilih gambar; ukuran yang disarankan tertulis di bawahnya), opsional **Image for phones**, tanggal **Starts** dan **Ends** (WIB). Banner yang sedang live menggantikan slot iklan di tempat yang sama. Banner tampil tanpa menunggu persetujuan cookie (hanya gambar dan tautan), dan tayangan serta kliknya dihitung tanpa cookie. Mulai dan berakhirnya banner sampai di situs paling lama 5 menit (cron).
+11. **Report** (tombol kanan atas): tayangan, klik, dan CTR banner sponsor per hari dan per banner (7, 30, atau 90 hari), plus tautan ke dasbor tiap platform yang Anda pasang (Google Analytics, AdSense, Meta, TikTok, dan lainnya), tempat angka pembaca dan pendapatan iklan dihitung.
+12. **Menyalakan:** di **Status**, nyalakan **Turn on ads and tracking on the site**, Save. Daftar **What runs on the site** merangkum semua yang aktif. Buka situs di jendela penyamaran: banner sponsor langsung tampil, banner cookie muncul; setelah **Accept all**, pixel dan slot iklan dimuat.
+
+Mematikan: matikan sakelar di **Status**, Save. Semua pixel, slot, dan banner sponsor hilang dari situs dalam beberapa detik tanpa menghapus pengaturan; tag verifikasi dan `ads.txt` tetap.
 
 ## I. SEO dan Google Search Console
 
@@ -200,7 +220,11 @@ Paket Pro mencakup 1.000 redirect seperti ini per proyek; lebih dari itu dikenai
 | Build Vercel gagal dengan pesan `site_list:` atau `sections:` | build membaca Supabase untuk menyiapkan halaman; proyek Supabase dijeda atau tidak terjangkau. Pulihkan proyek (Supabase, Restore), lalu Redeploy. Deploy lama tetap tayang |
 | `content:starter`: "Cloudinary did not take ...: Invalid Signature" | API key atau secret Cloudinary di `.env` salah; salin ulang (langkah E) |
 | `content:starter`: "This Supabase project is not set up for PressCompass" | kunci di `.env` milik proyek lain, atau `npm run db:push` belum dijalankan |
-| Ads: "Add the privacy policy link (under Consent) before turning ads on" | isi Privacy policy link (langkah H2), lalu Save lagi |
+| Ads & tracking: "Add the privacy policy link under Cookie consent before turning ads on" | isi Privacy policy link di bagian Cookie consent (langkah H2), lalu Save lagi |
+| Ads & tracking: "The database is missing the v0.6.2 update" | migrasi `20261227000100_ads_tracking.sql` belum dipasang: `npm run db:push`, atau tempel isi file itu di Supabase, **SQL Editor**, Run. Lalu muat ulang halaman |
+| Ads & tracking: "This is not a ... ID" | ID salah salin; contoh bentuknya tertulis di pesan. Tempel ulang dari platformnya (seluruh kode pasang juga boleh) |
+| Banner sponsor tidak tampil | sakelar Status mati, banner belum mulai atau sudah berakhir, atau **Show this banner** tidak dicentang; tunggu 5 menit setelah jam mulai |
+| Tayangan banner tetap 0 | hanya dihitung di situs Production (bukan Preview atau `npm run dev`) dan hanya untuk banner yang live; bot tidak dihitung |
 | AdSense menulis ads.txt "Not found" atau "Unauthorized" | buka `https://presscompass.site/ads.txt`: barisnya harus memuat `pub-` dengan angka yang sama dengan ID penerbit; simpan Ads lagi bila perlu, tunggu AdSense memeriksa ulang (bisa sampai beberapa hari) |
 | Slot tampil kosong setelah Accept all | unit AdSense baru atau situs belum disetujui (AdSense mengisi setelah disetujui), atau angka `data-ad-slot` salah |
 | Search Console: "Couldn't fetch" untuk sitemap | buka alamat sitemap di browser; bila tampil XML, tunggu Google mencoba lagi (bisa sehari). Pastikan indexing sudah dinyalakan di SEO settings dan deploy Production yang terbaru |
@@ -209,4 +233,6 @@ Paket Pro mencakup 1.000 redirect seperti ini per proyek; lebih dari itu dikenai
 | Deploy gagal: "Hobby accounts are limited to daily cron jobs" | proyek Vercel kembali ke Hobby; lihat catatan di langkah F |
 | Beranda menulis "The first stories are on their way" | belum ada artikel terbit: jalankan `npm run check`, perbaiki yang bertanda ✗, lalu `npm run content:starter` |
 | `npm run dev`: "Supabase did not answer within 8.5 seconds" | koneksi ke Supabase tersendat atau proyek sedang dijeda/dipulihkan (Supabase Free menjeda proyek setelah 7 hari tanpa aktivitas): buka dashboard Supabase, pastikan proyek aktif, lalu muat ulang halaman |
-| Deploy Vercel diblokir: commit author tidak punya akses | perintah pasang selalu memuat `git commit --amend --no-edit --reset-author` sebelum push; jalankan lalu push lagi |
+| Deploy Vercel diblokir: commit author tidak punya akses | perintah pasang selalu memuat `git commit --amend --no-edit --reset-author` sebelum push; jalankan lalu push lagi. Atau buka deploy yang diblokir di Vercel dan pilih **Redeploy** dari akun Anda |
+| Deploy pertama gagal dengan pesan Supabase (`fetch failed`, `Invalid API key`, `no PressCompass marker`) | salah satu env Supabase salah ketik atau tertukar (publishable dan secret); perbaiki di **Settings, Environment Variables**, lalu **Redeploy** |
+| Domain menulis **Invalid Configuration** | nilai DNS belum sama dengan yang ditampilkan Vercel di **Settings, Domains**, atau belum menyebar; salin ulang persis, tunggu, lalu klik **Refresh** |

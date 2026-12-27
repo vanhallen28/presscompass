@@ -99,6 +99,18 @@ and `AGENTS.md` (this Next.js version differs from training data: read `node_mod
 
 - Ad and tracking code lives in `ad_settings` / `ad_slots` (staff only); the site reads `site_ads()`, which returns code only
   while ads are on (verification tags and ads.txt lines always). Validation in `src/modules/ads/validate.ts`.
+- v0.6.2 panel (`/newsroom/ads`, `AdsPanel` + `AdsSections`): one form, a tab per section (`sections.ts`), one Save that returns
+  the values and time (no redirect). `ad_settings.tracking` (pixel IDs), `.verification` and `.events` are JSON checked by
+  `ad_tracking_valid()` / `ad_verification_valid()` / `ad_events_valid()`; keep `src/modules/ads/tracking.ts` patterns in step.
+  A new platform needs: a `TRACKERS` entry, the SQL check, an installer and `navigated()` call in `site/ads/pixels.ts`, a mapping in
+  `events.ts`, a stub in `tests/e2e/ads.spec.ts`, and its cookies in `AD_COOKIES`.
+- Conversion events: components call `track()` (`site/ads/track.ts`, a queue on `window`); `AdRuntime` sends queued actions
+  through `eventCalls()` after consent. Events carry page data only (article slug, section, search words, banner name).
+- Sponsor banners (`sponsor_banners`, `sponsor_stats`): `AdSlot` shows a live banner instead of the slot (`bannerFor`, `hasFill`,
+  `inlineParagraph` in `types.ts`). Banners are plain HTML, shown without consent; `/api/sponsor` counts views and clicks with the
+  secret key (`sponsor_count()`), only on Vercel Production or a local production build. The cron job refreshes the site when the
+  set of live banners changes (`src/modules/ads/schedule.ts`).
+- Migrations from v0.6.2 on can run twice (`if not exists`, `drop … if exists`): the owner may paste them in the SQL editor.
 - Nothing from Google, Meta or other networks loads before consent: `src/components/site/ads/consent.ts` (early script in
   the root layout `<head>` through `InlineScript`, never in a nested layout: React does not run scripts it creates on the client, `html[data-consent]`), `loader.ts` (`whenConsented`), `AdRuntime` (site-wide scripts), `AdFill` (one slot, when visible).
   The server never reads the consent cookie, so pages stay static.
@@ -148,3 +160,6 @@ and `AGENTS.md` (this Next.js version differs from training data: read `node_mod
 - Terminal commands for the owner use npm and contain no `#` comments (zsh passes them on as arguments).
 - The owner pushes from their Mac. Install commands end with `git commit --amend --no-edit --reset-author` before
   `git push`, because Vercel only deploys commits authored by a member of the owner's Vercel team.
+- Since v0.6.2 Claude may push straight to `main` when the owner asks (the owner applies SQL migrations themselves). A commit by
+  a non-member is not deployed from Git, so start the production deployment from the owner's Vercel account (Vercel API or
+  dashboard Redeploy) and check it is READY before reporting.

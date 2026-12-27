@@ -1,5 +1,25 @@
 # Riwayat versi
 
+## v0.6.2 · 27 Desember 2026 · Panel Ads & tracking lengkap
+
+Halaman **Ads** di Newsroom menjadi **Ads & tracking**, disusun seperti panel iklan Titik Kembali: menu bagian di kiri, satu bagian di kanan, dan bilah **Save** di bawah yang menulis kapan terakhir disimpan dan apakah sudah tampil di situs.
+
+- **Status:** sakelar utama **Turn on ads and tracking on the site** untuk semua pixel, AdSense, dan banner sponsor (mematikannya tidak menghapus pengaturan), plus ringkasan **What runs on the site**.
+- **Pixel dan tag baru** (semua dimuat hanya setelah pembaca memilih Accept all):
+  - **Google:** Google Analytics 4, Google Tag Manager, Google Ads tag (dengan Consent Mode v2);
+  - **Meta: Facebook & Instagram** (Meta Pixel), **TikTok Pixel**;
+  - **Other platforms:** LinkedIn Insight Tag, X Pixel, Pinterest Tag, Snap Pixel, Microsoft Clarity, Microsoft Advertising (UET), Reddit Pixel.
+  - ID boleh ditempel bersama kode pasangnya; ID diambil dan diperiksa otomatis. Kunjungan halaman terhitung juga saat pembaca pindah halaman tanpa muat ulang.
+- **Conversion events:** membuka artikel, membaca sampai akhir, mencari, membagikan, dan mengeklik banner sponsor dikirim ke semua pixel yang terpasang, dengan nama event standar tiap platform (ditampilkan sebagai **Sent as**), plus label konversi Google Ads, ID konversi LinkedIn, dan ID event X per aksi. Tidak ada data pembaca yang ikut.
+- **Domain verification:** kolom untuk Google Search Console, Bing, Meta, Pinterest, Yandex, plus tag lain.
+- **Cookie consent** dan **Google AdSense** (publisher ID, Auto ads, label, 8 slot, ads.txt) pindah ke bagiannya masing-masing. Teks banner cookie kini menyebut analitik juga; menarik persetujuan menghapus cookie semua platform baru.
+- **Sponsor banners:** banner yang Anda jual langsung, dengan gambar dari Media (Cloudinary), gambar khusus HP (opsional), tautan sponsor (`rel="sponsored"`), tempat di situs, dan tanggal mulai/selesai (WIB). Banner yang live menggantikan slot iklan di tempat yang sama, tampil tanpa menunggu persetujuan cookie, dan tayangan serta kliknya dihitung tanpa cookie. Mulai dan berakhirnya sampai di situs dalam 5 menit (cron).
+- **Report** (tombol kanan atas): tayangan, klik, CTR per hari dan per banner untuk 7, 30, atau 90 hari, dan tautan ke dasbor tiap platform yang terpasang.
+- Gambar yang dipakai banner terhitung **Used in** di Media dan tidak bisa dihapus. `npm run check` memeriksa migrasi baru.
+- Panduan `docs/ops/setup.md` langkah D ditulis ulang (proyek Vercel pertama, langkah demi langkah) dan langkah H mengikuti panel baru. `docs/ops/update.md`: pembaruan yang dikirim langsung ke GitHub.
+- **Langkah tambahan:** pasang migrasi `supabase/migrations/20261227000100_ads_tracking.sql` (lewat `npm run db:push`, atau tempel di Supabase SQL Editor). Sebelum migrasi terpasang, situs tetap berjalan dan panel menampilkan peringatan.
+- Tes: 192 unit, 67 database, 72 E2E.
+
 ## v0.6.1 · 14 November 2026 · Vercel Pro
 
 Proyek Vercel kini Pro, jadi tiga hal yang tertahan batas Hobby dijalankan:

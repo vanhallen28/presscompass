@@ -26,12 +26,12 @@ Langkah pemasangan lengkap: `docs/ops/setup.md`. Memasang versi baru: `docs/ops/
 - **Beranda** otomatis: lead dan Top stories, satu baris per rubrik di navigasi, Opinion.
 - **Artikel** `/{rubrik}/{slug}` dengan byline, gambar utama, isi (termasuk Chart), sumber, tag, Related, dan More from; **rubrik**, **penulis** `/author/{slug}`, **tag** `/tag/{slug}` (24 artikel per halaman, `/page/2` dan seterusnya), **cari** `/search`, dan halaman 404.
 - Header dengan tanggal (WIB), menu, navigasi rubrik, pita Latest (24 jam terakhir); footer navy dengan sakelar tema Auto, Light, Dark.
-- Halaman disimpan di cache dan diperbarui sendiri setelah perubahan di Newsroom. Artikel terjadwal terbit lewat `/api/cron/run` (Vercel Cron harian, Supabase Cron 5 menit: `docs/ops/setup.md` langkah F).
+- Halaman disimpan di cache dan diperbarui sendiri setelah perubahan di Newsroom. Artikel terjadwal terbit lewat `/api/cron/run` (Vercel Cron setiap 5 menit: `docs/ops/setup.md` langkah F).
 - Situs masih `noindex` sampai Anda menyalakan **Let search engines index the site** di Newsroom, SEO settings (v0.6.0).
 
-## Iklan dan halaman (v0.5.0)
+## Iklan dan halaman (v0.5.0, panel lengkap v0.6.2)
 
-- **Ads** di Newsroom: AdSense (Auto ads dan unit), Google Ad Manager, Meta Pixel, kode jaringan lain, tag verifikasi, `ads.txt`, 8 slot tetap, banner persetujuan cookie. Sakelar utama mati bawaan; boleh dinyalakan karena proyek Vercel sudah Pro. Panduan: `docs/ops/setup.md` langkah H.
+- **Ads & tracking** di Newsroom, satu panel dengan menu bagian: Status (sakelar utama), Google (Analytics 4, Tag Manager, Google Ads), Meta, TikTok, platform lain (LinkedIn, X, Pinterest, Snapchat, Clarity, Microsoft Advertising, Reddit), kode khusus, event konversi, verifikasi domain, persetujuan cookie, Google AdSense (Auto ads, 8 slot, Ad Manager, kode jaringan lain, `ads.txt`), dan banner sponsor dengan laporan tayangan dan klik. Semua kode pihak ketiga baru dimuat setelah pembaca menyetujui cookie. Sakelar utama mati bawaan. Panduan: `docs/ops/setup.md` langkah H.
 - **Pages** di Newsroom: halaman statis (About, Contact, Privacy policy) di `/{alamat}` dan di footer.
 
 ## Editor dan SEO (v0.6.0)
