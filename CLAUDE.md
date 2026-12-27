@@ -160,6 +160,8 @@ and `AGENTS.md` (this Next.js version differs from training data: read `node_mod
 - Terminal commands for the owner use npm and contain no `#` comments (zsh passes them on as arguments).
 - The owner pushes from their Mac. Install commands end with `git commit --amend --no-edit --reset-author` before
   `git push`, because Vercel only deploys commits authored by a member of the owner's Vercel team.
-- Since v0.6.2 Claude may push straight to `main` when the owner asks (the owner applies SQL migrations themselves). A commit by
-  a non-member is not deployed from Git, so start the production deployment from the owner's Vercel account (Vercel API or
-  dashboard Redeploy) and check it is READY before reporting.
+- Since v0.6.2 Claude may push straight to `main` when the owner asks (the owner applies SQL migrations themselves). The Git
+  push deploys to Production by itself (v0.6.2 did); if Vercel ever blocks it for the commit author, redeploy from the owner's
+  Vercel account. Check the deployment is READY and the live site answers before reporting. The session's git proxy refuses tag
+  pushes: the owner pushes tags from the Mac. New code must run before the owner applies its migration (fall back, warn in the Newsroom).
+- The live site's primary address is `https://www.presscompass.site` (the apex redirects to it).

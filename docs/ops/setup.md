@@ -66,7 +66,7 @@ Proyek pertama di Vercel, langkah demi langkah. Proyek PressCompass sudah dibuat
 
      | Nama | Nilai |
      |---|---|
-     | `NEXT_PUBLIC_SITE_URL` | `https://presscompass.site` |
+     | `NEXT_PUBLIC_SITE_URL` | alamat utama, sekarang `https://www.presscompass.site` (langkah 5) |
      | `NEXT_PUBLIC_SUPABASE_URL` | Project URL (langkah A4) |
      | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | publishable key (`sb_publishable_...`) |
      | `SUPABASE_SECRET_KEY` | secret key (`sb_secret_...`) |
@@ -75,9 +75,9 @@ Proyek pertama di Vercel, langkah demi langkah. Proyek PressCompass sudah dibuat
      | `CLOUDINARY_API_SECRET` | API secret (langkah E) |
      | `CRON_SECRET` | 64 karakter acak (langkah F) |
 
-     Cara cepat: buka `.env` di komputer, salin seluruh isinya, lalu tempel ke kolom **Key** baris pertama; Vercel memecahnya menjadi baris-baris sendiri. Periksa `NEXT_PUBLIC_SITE_URL` menjadi `https://presscompass.site` (bukan `http://localhost:3000`).
+     Cara cepat: buka `.env` di komputer, salin seluruh isinya, lalu tempel ke kolom **Key** baris pertama; Vercel memecahnya menjadi baris-baris sendiri. Periksa `NEXT_PUBLIC_SITE_URL` berisi alamat utama situs (bukan `http://localhost:3000`).
 4. **Deploy.** Build makan 3 sampai 5 menit. Region fungsi dikunci ke Singapura (`sin1`) lewat `vercel.json`. Bila gagal, buka log build dan cocokkan dengan tabel **Bila ada masalah** di bawah.
-5. **Domain.** Proyek, **Settings, Domains**, tambahkan `presscompass.site`. Vercel menawarkan menambah `www.presscompass.site` juga: setujui, dengan `www` dialihkan ke `presscompass.site` (yang utama tanpa www). Vercel lalu menampilkan nilai DNS **khusus proyek ini** (baris A untuk `presscompass.site`, CNAME untuk `www`). Salin persis nilai yang tampil ke pengelola DNS di tempat domain dibeli; jangan memakai nilai dari panduan lain. Status berubah menjadi **Valid Configuration** setelah DNS menyebar (menit sampai beberapa jam), dan sertifikat HTTPS dibuat otomatis.
+5. **Domain.** Proyek, **Settings, Domains**, tambahkan `presscompass.site`. Vercel menawarkan menambah `www.presscompass.site` juga: setujui, lalu pilih satu sebagai alamat utama dan biarkan yang lain dialihkan ke sana. Alamat utama harus sama dengan `NEXT_PUBLIC_SITE_URL` (situs live saat ini memakai `https://www.presscompass.site`, dengan `presscompass.site` dialihkan ke www). Vercel lalu menampilkan nilai DNS **khusus proyek ini** (baris A untuk `presscompass.site`, CNAME untuk `www`). Salin persis nilai yang tampil ke pengelola DNS di tempat domain dibeli; jangan memakai nilai dari panduan lain. Status berubah menjadi **Valid Configuration** setelah DNS menyebar (menit sampai beberapa jam), dan sertifikat HTTPS dibuat otomatis.
 6. **Periksa:**
    - https://presscompass.site menampilkan beranda;
    - https://presscompass.site/newsroom meminta masuk, lalu Dashboard menunjukkan **Database Connected** dan **Deployment Production**;
