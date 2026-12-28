@@ -40,6 +40,9 @@ and `AGENTS.md` (this Next.js version differs from training data: read `node_mod
   New blocks also go into the + inserter and / command list (`BLOCKS` in `src/components/newsroom/editor/BlockMenu.tsx`).
 - ProseMirror keeps attributes in null-prototype objects, which Server Action arguments drop: the editor sends
   `JSON.parse(JSON.stringify(editor.getJSON()))`.
+- Image blocks (v0.6.3) carry `size`, `link` and `edit` (rotate, flip, crop, focus as shares of the turned image), all in
+  `src/lib/doc/image.ts`; edits are Cloudinary transformation chains (`editedImageSources`), never changes to the file. The editor
+  renders images with the `ImageView` node view (toolbar, `ImageEditDialog`); dropped or pasted files upload from `BodyEditor`.
 - Saving goes through the SQL function `save_article` (version check, slug, relations, revision) via `prepareSave()`.
   Status rules live in `src/modules/editor/status.ts`, publish rules in `rules.ts`.
 

@@ -1,5 +1,19 @@
 # Riwayat versi
 
+## v0.6.3 · 29 Desember 2026 · Editor gambar di dalam artikel
+
+Gambar di isi artikel kini bisa ditambah, ditata, dan disunting langsung di editor. File asli di Media (Cloudinary) tidak pernah diubah: potongan dan putaran berlaku untuk artikel itu saja.
+
+- **Seret, lepas, tempel:** seret satu atau beberapa file gambar ke teks, atau tempel dengan Cmd+V. Gambar diunggah ke Cloudinary (dengan persen) dan ditaruh setelah paragraf tempat dilepas. File yang gagal (format atau ukuran salah, Cloudinary belum tersambung) disebut di atas editor. Tombol **Image** di bilah alat tetap ada untuk memilih dari Media.
+- **Gambar tampil apa adanya:** di editor, gambar terlihat seperti di situs (potongan, ukuran, mengapung di samping teks). Klik gambar untuk bilah alat:
+  - **Edit image:** putar kiri/kanan, balik horizontal/vertikal, potong (Free, Original, 16:9, 4:3, 3:2, 1:1, 4:5; kotak potong bisa diseret atau digeser dengan tombol panah), dan **titik fokus** (bagian yang tetap terlihat saat gambar Full dipotong layar). Ukuran hasil ditulis dalam piksel, dengan peringatan bila terlalu kecil untuk Wide atau Full.
+  - **Column, Wide, Full, Left, Right:** selebar kolom teks; lebih lebar dari kolom; selebar layar; atau mengapung di kiri/kanan teks (di HP semua kembali selebar kolom).
+  - **Alt text** (beserta kredit; tersimpan di Media, satu per gambar), **Link** (alamat `https://…` atau alamat situs seperti `/business`), **Replace**, dan hapus.
+  - Keterangan diketik langsung di bawah gambar. Gambar tanpa alt text diberi tombol merah **No alt text: add it before publishing**.
+- Di situs, gambar dikirim Cloudinary sudah terpotong dan diputar, dengan `srcset` dan ukuran yang benar (tidak ada loncatan tata letak). Artikel lama tidak berubah: gambarnya dibaca sebagai Column.
+- **Tidak ada migrasi SQL** dan tidak ada langkah tambahan.
+- Tes: 198 unit, 67 database, 73 E2E.
+
 ## v0.6.2 · 27 Desember 2026 · Panel Ads & tracking lengkap
 
 Halaman **Ads** di Newsroom menjadi **Ads & tracking**, disusun seperti panel iklan Titik Kembali: menu bagian di kiri, satu bagian di kanan, dan bilah **Save** di bawah yang menulis kapan terakhir disimpan dan apakah sudah tampil di situs.

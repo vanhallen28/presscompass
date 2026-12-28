@@ -49,6 +49,7 @@ Langkah pemasangan lengkap: `docs/ops/setup.md`. Memasang versi baru: `docs/ops/
 ## Newsroom (v0.4.0)
 
 - **Articles:** daftar dengan tab status, cari, filter, aksi massal; editor blok dengan autosave, jadwal (WIB), riwayat versi, dan pratinjau yang sama persis dengan halaman situs. Gambar utama, blok gambar, dan blok Chart (tempel tabel dari spreadsheet).
+- **Gambar di isi artikel (v0.6.3):** seret atau tempel file gambar ke teks untuk mengunggah ke Cloudinary; klik gambar untuk memotong, memutar, membalik, memberi titik fokus, memilih ukuran (Column, Wide, Full, Left, Right), alt text, dan tautan. File asli di Media tidak berubah.
 - **Media:** pustaka gambar di Cloudinary (unggah, alt text, kredit, dipakai di mana, hapus). Artikel hanya bisa terbit bila gambar utama dan semua gambarnya punya alt text.
 - **Sections, Tags, Authors:** dibuat dan diubah di Newsroom, termasuk foto penulis; alamat lama otomatis dialihkan (308) bila alamat yang sudah terbit berubah.
 - **Dashboard:** jumlah artikel per status, artikel terbaru, dan status database serta Cloudinary.
