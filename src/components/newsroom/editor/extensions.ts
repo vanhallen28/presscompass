@@ -16,14 +16,15 @@ export const SPECIAL_DEFAULTS = {
   keyFigures: { title: '', items: [], source: '' },
   youtube: { videoId: '', title: '' },
   readMore: { articleId: '', title: '' },
-  image: { mediaId: '', caption: '' },
+  image: { mediaId: '', caption: '', size: 'column', link: '', edit: null },
   chart: { kind: 'bar', title: '', subtitle: '', source: '', axis: '', labels: [], series: [] },
 } as const;
 
 export type SpecialKind = keyof typeof SPECIAL_DEFAULTS;
 
 function special(name: SpecialKind, view: ComponentType<ReactNodeViewProps>) {
-  const defaults = SPECIAL_DEFAULTS[name] as Record<string, unknown>;
+  // `uploading` marks an image dropped or pasted in that is still on its way to Cloudinary; the sanitizer drops it.
+  const defaults = { ...(SPECIAL_DEFAULTS[name] as Record<string, unknown>), ...(name === 'image' ? { uploading: null } : {}) };
   return Node.create({
     name,
     group: 'block',
@@ -51,12 +52,13 @@ function special(name: SpecialKind, view: ComponentType<ReactNodeViewProps>) {
       return ['div', { 'data-block': name, 'data-attrs': JSON.stringify(node.attrs) }];
     },
     addNodeView() {
-      return ReactNodeViewRenderer(view);
+      // Images carry their size on the outer element, so the editor can float left and right images like the site.
+      return ReactNodeViewRenderer(view, name === 'image' ? { attrs: ({ node }) => ({ 'data-size': String(node.attrs.size ?? 'column') }) } : {});
     },
   });
 }
 
-export function editorExtensions(view: ComponentType<ReactNodeViewProps>) {
+export function editorExtensions(view: ComponentType<ReactNodeViewProps>, imageView: ComponentType<ReactNodeViewProps> = view) {
   return [
     StarterKit.configure({
       heading: { levels: [2, 3] },
@@ -81,6 +83,6 @@ export function editorExtensions(view: ComponentType<ReactNodeViewProps>) {
     TableHeader.extend({ content: 'paragraph+' }),
     TableCell.extend({ content: 'paragraph+' }),
     Placeholder.configure({ placeholder: 'Start writing. Use H2 for section headings.' }),
-    ...(Object.keys(SPECIAL_DEFAULTS) as SpecialKind[]).map((name) => special(name, view)),
+    ...(Object.keys(SPECIAL_DEFAULTS) as SpecialKind[]).map((name) => special(name, name === 'image' ? imageView : view)),
   ];
 }

@@ -64,7 +64,7 @@ export function ArticleView({
   const lead = article.lead;
 
   return (
-    <div className={`${styles.art} ${rail ? '' : styles.artSolo}`}>
+    <div className={`${styles.art} ${rail ? '' : styles.artSolo}`} data-rail={rail ? '' : undefined}>
       <article id={id} tabIndex={-1}>
         <header className={styles.artHead}>
           <p className={styles.kickers}>

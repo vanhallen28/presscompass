@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 import { CloudImage } from '@/components/media/CloudImage';
+import { focusPosition, IMAGE_SIZES_ATTR, imageAttrs } from '@/lib/doc/image';
 import type { Block, Doc, Inline, ListItem, Mark, TableRow } from '@/lib/doc/schema';
 import { creditLine } from '@/lib/media/credit';
 import styles from './article.module.css';
@@ -138,9 +139,29 @@ function blocks(content: (Block | ListItem)[], links: ArticleLinks | undefined, 
       case 'image': {
         const item = media?.get(block.attrs.mediaId);
         if (!item) return null;
+        // Articles saved before v0.6.3 have no size, link or edit.
+        const { size, link, edit } = imageAttrs(block.attrs);
+        const picture = (
+          <CloudImage
+            image={item}
+            alt={item.alt}
+            sizes={IMAGE_SIZES_ATTR[size]}
+            edit={edit}
+            className={styles.image}
+            style={size === 'full' ? { objectPosition: focusPosition(edit) } : undefined}
+          />
+        );
         return (
-          <figure key={index} className={styles.figure}>
-            <CloudImage image={item} alt={item.alt} sizes={BODY_IMAGE_SIZES} className={styles.image} />
+          <figure key={index} className={styles.figure} data-size={size}>
+            <div className={styles.frame}>
+              {link ? (
+                <a href={link} className={styles.imageLink} rel={/^https?:/i.test(link) ? 'noopener' : undefined}>
+                  {picture}
+                </a>
+              ) : (
+                picture
+              )}
+            </div>
             {(block.attrs.caption || item.credit) && (
               <figcaption>
                 {block.attrs.caption}

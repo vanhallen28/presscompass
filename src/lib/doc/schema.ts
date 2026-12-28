@@ -1,4 +1,5 @@
 import type { ChartAttrs } from './chart';
+import type { ImageAttrs } from './image';
 
 // The article body is stored as the editor's JSON document (Tiptap/ProseMirror) restricted to these nodes.
 // src/lib/doc/sanitize.ts enforces this shape on every save; the site renders it with ArticleBody.
@@ -26,8 +27,12 @@ export type KeyFigure = { value: string; label: string };
 export type KeyFigures = { type: 'keyFigures'; attrs: { title: string; items: KeyFigure[]; source: string } };
 export type YouTube = { type: 'youtube'; attrs: { videoId: string; title: string } };
 export type ReadMore = { type: 'readMore'; attrs: { articleId: string; title: string } };
-/** An image from the media library. Alt text and credit come from the media item; the caption is per use. */
-export type ImageBlock = { type: 'image'; attrs: { mediaId: string; caption: string } };
+/**
+ * An image from the media library. Alt text and credit come from the media item; the caption, size, link and edits
+ * (rotate, flip, crop, focal point: src/lib/doc/image.ts) are per use. Articles saved before v0.6.3 have only
+ * mediaId and caption: read them through imageAttrs().
+ */
+export type ImageBlock = { type: 'image'; attrs: ImageAttrs };
 /** A bar or line chart drawn by the site (src/lib/doc/chart.ts). */
 export type ChartBlock = { type: 'chart'; attrs: ChartAttrs };
 

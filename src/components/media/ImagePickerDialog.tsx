@@ -186,7 +186,8 @@ export function ImagePickerDialog({
                 type="button"
                 className={styles.pickerItem}
                 aria-pressed={selected?.id === item.id}
-                aria-label={`${item.alt || item.originalName || 'Image without alt text'}${item.alt ? '' : ' (no alt text)'}`}
+                // Starts with the visible "No alt" badge when there is one (axe: label-content-name-mismatch).
+                aria-label={item.alt || `No alt text: ${item.originalName || 'image'}`}
                 onClick={() => choose(item)}
               >
                 <CloudImage image={item} alt="" preset="square" sizes="120px" className={styles.thumb} />

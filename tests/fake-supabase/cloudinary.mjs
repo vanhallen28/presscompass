@@ -117,7 +117,8 @@ export async function handleCloudinary(req, url, raw, res) {
     send(200, [...assets.keys()]);
   } else if (req.method === 'GET' && (match = /^\/[^/]+\/image\/upload\/(.+)$/.exec(path))) {
     const segments = match[1].split('/');
-    if (segments[0].includes(',') || /^[a-z]{1,2}_/.test(segments[0])) segments.shift();
+    // Transformations come before the public ID, one or more (a_90/a_hflip/c_crop,…/c_limit,…).
+    while (segments.length > 1 && (segments[0].includes(',') || /^[a-z]{1,2}_/.test(segments[0]))) segments.shift();
     const asset = assets.get(segments.map(decodeURIComponent).join('/'));
     if (!asset) send(404, { error: { message: 'Not found' } });
     else {

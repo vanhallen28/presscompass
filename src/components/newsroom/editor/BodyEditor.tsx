@@ -1,16 +1,19 @@
 'use client';
 
 import { NodeSelection } from '@tiptap/pm/state';
+import type { EditorView } from '@tiptap/pm/view';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import { type Ref, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Icon, type IconName } from '@/components/ds/Icon';
 import type { Doc } from '@/lib/doc/schema';
 import { ImagePickerDialog } from '@/components/media/ImagePickerDialog';
+import { uploadImage } from '@/components/media/upload';
 import { ArticleIdContext, BlockCard } from './BlockCard';
 import { BlockDialog, type DialogKind } from './BlockDialog';
 import { type BlockId, blockKeys, BlockMenu, filterBlocks } from './BlockMenu';
 import styles from './editor.module.css';
 import { editorExtensions, SPECIAL_DEFAULTS, type SpecialKind } from './extensions';
+import { ImageView, UploadsContext } from './ImageView';
 import { MediaLookupContext } from './media-context';
 
 export type BodyEditorHandle = { getJSON: () => unknown; getText: () => string; focus: () => void };
@@ -18,6 +21,13 @@ export type BodyEditorHandle = { getJSON: () => unknown; getText: () => string; 
 type Tool = { label: string; icon?: IconName; text?: string; active?: boolean; disabled?: boolean; run: () => void };
 
 type Slash = { query: string; from: number; to: number; x: number; y: number; above: boolean };
+
+/** Image files in a drop or paste (other files and text are left to the editor). */
+function imageFiles(list: FileList | null | undefined): File[] {
+  return Array.from(list ?? []).filter((file) => file.type.startsWith('image/'));
+}
+
+let uploadCount = 0;
 
 /** The article body: Tiptap with the PressCompass blocks, a formatting toolbar, the + inserter and the / command. */
 export function BodyEditor({
@@ -37,16 +47,51 @@ export function BodyEditor({
   describedBy?: string;
   onChange: (text: string) => void;
 }) {
-  const extensions = useMemo(() => editorExtensions(BlockCard), []);
+  const extensions = useMemo(() => editorExtensions(BlockCard, ImageView), []);
   const [dialog, setDialog] = useState<{ kind: DialogKind; attrs: Record<string, unknown>; mode: 'insert' | 'edit' } | null>(null);
   const [picking, setPicking] = useState(false);
   const [inserter, setInserter] = useState<{ query: string; active: number } | null>(null);
   const [slashPick, setSlashPick] = useState({ key: '', active: 0 });
   const [dismissed, setDismissed] = useState('');
   const lookup = useContext(MediaLookupContext);
+  const [uploads, setUploads] = useState<Map<string, { name: string; share: number }>>(() => new Map());
+  const [uploadErrors, setUploadErrors] = useState<string[]>([]);
+  const [dragging, setDragging] = useState(false);
   // ProseMirror calls this for every key press in the text; it reads the / menu as last rendered.
   const keys = useRef<(event: KeyboardEvent) => boolean>(() => false);
   const handleKeyDown = useMemo(() => (_view: unknown, event: KeyboardEvent) => keys.current(event), []);
+  // Image files dropped or pasted into the text: uploaded to Cloudinary, shown in place while they go.
+  const files = useRef<(view: EditorView, list: File[], at: number) => void>(() => {});
+  const handleDrop = useMemo(
+    () => (view: EditorView, event: DragEvent, _slice: unknown, moved: boolean) => {
+      const list = moved ? [] : imageFiles(event.dataTransfer?.files);
+      setDragging(false);
+      if (!list.length) return false;
+      event.preventDefault();
+      const point = view.posAtCoords({ left: event.clientX, top: event.clientY });
+      const $pos = view.state.doc.resolve(point?.pos ?? view.state.selection.to);
+      files.current(view, list, $pos.depth > 0 ? $pos.after(1) : $pos.pos);
+      return true;
+    },
+    [],
+  );
+  const handlePaste = useMemo(
+    () => (view: EditorView, event: ClipboardEvent) => {
+      const list = imageFiles(event.clipboardData?.files);
+      if (!list.length) return false;
+      event.preventDefault();
+      const { $to } = view.state.selection;
+      files.current(view, list, $to.depth > 0 ? $to.after(1) : $to.pos);
+      return true;
+    },
+    [],
+  );
+  const editorProps = (invalidNow?: boolean, describedByNow?: string) => ({
+    attributes: textboxAttributes(invalidNow, describedByNow),
+    handleKeyDown,
+    handleDrop,
+    handlePaste,
+  });
 
   const editor = useEditor({
     extensions,
@@ -54,13 +99,69 @@ export function BodyEditor({
     content: initial.content.length ? initial : { type: 'doc', content: [{ type: 'paragraph' }] },
     editable,
     immediatelyRender: false,
-    editorProps: { attributes: textboxAttributes(invalid, describedBy), handleKeyDown },
+    editorProps: editorProps(invalid, describedBy),
     onUpdate: ({ editor: current }) => onChange(current.getText()),
   });
 
   useEffect(() => {
-    editor?.setOptions({ editorProps: { attributes: textboxAttributes(invalid, describedBy), handleKeyDown } });
+    editor?.setOptions({ editorProps: editorProps(invalid, describedBy) });
+    // editorProps only reads the stable handlers and these two values.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, invalid, describedBy, handleKeyDown]);
+
+  // Uploads: a placeholder block per file at the drop point, replaced by the image (or removed) when the upload ends.
+  useEffect(() => {
+    files.current = (view, list, at) => {
+      if (!editor || !editable) return;
+      const jobs = list.map((file) => ({ file, id: `upload-${(uploadCount += 1)}` }));
+      setUploadErrors([]);
+      setUploads((current) => {
+        const next = new Map(current);
+        for (const job of jobs) next.set(job.id, { name: job.file.name, share: 0 });
+        return next;
+      });
+      const placeholders = jobs.map((job) => ({ type: 'image', attrs: { ...SPECIAL_DEFAULTS.image, uploading: job.id } }));
+      editor.chain().insertContentAt(Math.min(at, view.state.doc.content.size), placeholders).run();
+
+      const finish = (id: string, attrs: Record<string, unknown> | null) => {
+        if (editor.isDestroyed) return;
+        editor
+          .chain()
+          .command(({ tr, state }) => {
+            state.doc.descendants((node, pos) => {
+              if (node.type.name !== 'image' || node.attrs.uploading !== id) return true;
+              if (attrs) tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs, uploading: null });
+              else tr.delete(pos, pos + node.nodeSize);
+              return false;
+            });
+            // The upload is not an editing step: undo should not bring the placeholder back.
+            tr.setMeta('addToHistory', false);
+            return true;
+          })
+          .run();
+        setUploads((current) => {
+          const next = new Map(current);
+          next.delete(id);
+          return next;
+        });
+      };
+
+      void (async () => {
+        for (const job of jobs) {
+          try {
+            const media = await uploadImage(job.file, (share) =>
+              setUploads((current) => new Map(current).set(job.id, { name: job.file.name, share })),
+            );
+            lookup.remember(media);
+            finish(job.id, { mediaId: media.id });
+          } catch (problem) {
+            finish(job.id, null);
+            setUploadErrors((current) => [...current, `${job.file.name}: ${(problem as Error).message}`]);
+          }
+        }
+      })();
+    };
+  });
 
   useEffect(() => {
     if (editor && editor.isEditable !== editable) editor.setEditable(editable);
@@ -230,7 +331,18 @@ export function BodyEditor({
 
   return (
     <ArticleIdContext value={articleId}>
-      <div className={styles.body} data-invalid={invalid || undefined} data-editor-body="">
+      <div
+        className={styles.body}
+        data-invalid={invalid || undefined}
+        data-editor-body=""
+        data-dragging={dragging || undefined}
+        onDragOver={(event) => {
+          if (editable && event.dataTransfer.types.includes('Files')) setDragging(true);
+        }}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+        }}
+      >
         {editable && (
           <div className={styles.toolbarWrap}>
             <div className={styles.toolbar} role="toolbar" aria-label="Formatting">
@@ -290,7 +402,33 @@ export function BodyEditor({
             )}
           </div>
         )}
-        <EditorContent editor={editor} />
+        {uploadErrors.length > 0 && (
+          <div className={styles.uploadErrors} role="alert">
+            <p>
+              {uploadErrors.length === 1 ? 'One image could not be uploaded:' : `${uploadErrors.length} images could not be uploaded:`}
+            </p>
+            <ul>
+              {uploadErrors.map((message) => (
+                <li key={message}>{message}</li>
+              ))}
+            </ul>
+            <button type="button" className={styles.linkButton} onClick={() => setUploadErrors([])}>
+              Dismiss
+            </button>
+          </div>
+        )}
+        <UploadsContext value={uploads}>
+          <EditorContent editor={editor} />
+        </UploadsContext>
+        {dragging && (
+          <div className={styles.dropOverlay} aria-hidden="true">
+            <Icon name="image" size={22} /> Drop images to upload them here
+          </div>
+        )}
+        {editable && <p className={styles.editorHint}>Drag images into the text, or paste them, to upload and place them in one go.</p>}
+        <div className="sr-only" role="status">
+          {uploads.size ? `Uploading ${uploads.size === 1 ? 'one image' : `${uploads.size} images`}.` : ''}
+        </div>
         {slashOpen && slash && (
           <BlockMenu
             label="Blocks"

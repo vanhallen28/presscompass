@@ -1,3 +1,5 @@
+import { editChain, editedSize, type ImageEdit } from '@/lib/doc/image';
+
 // Cloudinary delivery URLs for images. Pure, so it runs on the server and in the browser.
 // Every URL asks for f_auto,q_auto (AVIF or WebP when the browser supports it) at a capped width.
 
@@ -39,6 +41,28 @@ export function imageSources(config: Delivery, image: ImageRef, preset: Preset) 
     srcSet: widths.map((w) => `${cloudinaryUrl(config, { publicId: image.publicId, preset, width: w })} ${w}w`).join(', '),
     width: largest,
     height: Math.round(height),
+  };
+}
+
+/**
+ * src, srcset and size of an image block with its edits (rotate, flip, crop) applied by Cloudinary before sizing. The
+ * file on Cloudinary is never changed; each edit is its own derived image.
+ */
+export function editedImageSources(config: Delivery, image: ImageRef, edit: ImageEdit | null) {
+  if (!edit) return imageSources(config, image, 'original');
+  const chain = editChain(image, edit);
+  const size = editedSize(image, edit);
+  const largest = Math.min(size.width, WIDTHS[WIDTHS.length - 1]);
+  const widths: number[] = WIDTHS.filter((w) => w <= largest);
+  if (!widths.includes(largest)) widths.push(largest);
+  const fallback = widths.filter((w) => w <= 1280).at(-1) ?? widths[0];
+  const url = (width: number) =>
+    `${config.deliveryUrl}/${config.cloudName}/image/upload/${chain ? `${chain}/` : ''}c_limit,w_${Math.round(width)},f_auto,q_auto/${image.publicId}`;
+  return {
+    src: url(fallback),
+    srcSet: widths.map((w) => `${url(w)} ${w}w`).join(', '),
+    width: largest,
+    height: Math.round((largest * size.height) / size.width),
   };
 }
 

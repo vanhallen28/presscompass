@@ -14,6 +14,7 @@ import {
   YOUTUBE_ID,
 } from './schema';
 import { cleanChart } from './chart';
+import { imageAttrs } from './image';
 
 // Rebuilds an editor document from scratch, keeping only the nodes, marks and attributes in
 // schema.ts. Blocks that are not allowed where they appear become paragraphs, so text is not lost;
@@ -139,7 +140,7 @@ function cleanSpecial(node: Raw): Block | null {
         : null;
     case 'image':
       return typeof a.mediaId === 'string' && UUID.test(a.mediaId)
-        ? { type: 'image', attrs: { mediaId: a.mediaId.toLowerCase(), caption: text(a.caption, LIMITS.imageCaption) } }
+        ? { type: 'image', attrs: { mediaId: a.mediaId.toLowerCase(), caption: text(a.caption, LIMITS.imageCaption), ...imageAttrs(a) } }
         : null;
     case 'chart': {
       const chart = cleanChart(a);

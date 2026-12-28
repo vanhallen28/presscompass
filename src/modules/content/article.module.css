@@ -277,6 +277,82 @@
   background: var(--paper-sunken);
 }
 
+/* Image sizes in the body (v0.6.3): column (default), wide, full, left, right. */
+
+.frame {
+  position: relative;
+}
+
+.imageLink {
+  display: block;
+}
+
+.imageLink:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Blocks other than text start below a floated image; the body ends below one too. */
+.body > :not(p, ul, ol, [data-size='left'], [data-size='right']) {
+  clear: both;
+}
+
+.body::after {
+  content: '';
+  display: block;
+  clear: both;
+}
+
+/* Wide: grows into the free space beside the text column, both sides when there is no side column. */
+.figure[data-size='wide'] .frame {
+  margin-inline: calc(-1 * clamp(0px, (100vw - 680px) / 2 - 24px, 160px));
+}
+
+/* Full width: edge to edge, cut to at most 85 % of the screen height around the focal point. */
+.figure[data-size='full'] .frame {
+  z-index: 1;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  background: var(--paper);
+}
+
+.figure[data-size='full'] .image {
+  max-height: 85vh;
+  object-fit: cover;
+}
+
+@media (min-width: 1025px) {
+  /* Next to the related column (site.module.css .art: 680 + 64 + 300 px, centred) the wide image grows to the left only. */
+  [data-rail] .figure[data-size='wide'] .frame {
+    margin-inline: calc(-1 * clamp(0px, (100vw - 1044px) / 2 - 24px, 200px)) 0;
+  }
+
+  [data-rail] .figure[data-size='full'] .frame {
+    margin-left: calc(522px - 50vw);
+  }
+}
+
+/* Left and right: small, with the text beside it; a normal column image on phones. */
+@media (min-width: 721px) {
+  .figure[data-size='left'],
+  .figure[data-size='right'] {
+    width: 45%;
+    max-width: 320px;
+    margin-top: 6px;
+    margin-bottom: 16px;
+  }
+
+  .figure[data-size='left'] {
+    float: left;
+    margin-right: 28px;
+  }
+
+  .figure[data-size='right'] {
+    float: right;
+    margin-left: 28px;
+  }
+}
+
 .figure figcaption,
 .leadCaption {
   margin-top: 8px;

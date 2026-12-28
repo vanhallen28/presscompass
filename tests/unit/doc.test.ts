@@ -21,7 +21,16 @@ describe('sanitizeDoc', () => {
         { type: 'keyFigures', attrs: { title: 'Harvest', items: [{ value: '31.5m', label: 'tonnes' }, { value: '−2.4%', label: 'on year' }], source: 'BPS' } },
         { type: 'youtube', attrs: { videoId: 'dQw4w9WgXcQ', title: 'Briefing' } },
         { type: 'readMore', attrs: { articleId: '0b8a6f5e-58a8-4d5c-9b8e-0a5b8a1c2d3e', title: 'Earlier story' } },
-        { type: 'image', attrs: { mediaId: '2c9e7a2b-3d4f-4a5b-8c6d-7e8f9a0b1c2d', caption: 'Farmers in Karawang' } },
+        {
+          type: 'image',
+          attrs: {
+            mediaId: '2c9e7a2b-3d4f-4a5b-8c6d-7e8f9a0b1c2d',
+            caption: 'Farmers in Karawang',
+            size: 'right',
+            link: '/business',
+            edit: { rotate: 90, flip: true, crop: { x: 0.1, y: 0.2, w: 0.5, h: 0.4 }, focus: { x: 0.5, y: 0.25 } },
+          },
+        },
         {
           type: 'table',
           content: [
